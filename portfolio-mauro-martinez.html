@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mauro Martínez — 3D Renderer & Designer</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0b;
+    --surface: #131312;
+    --border: #2a2a28;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --cream: #f0ead8;
+    --muted: #7a7a70;
+    --text: #e8e4d8;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 3rem;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  nav.scrolled { border-color: var(--border); background: rgba(12,12,11,0.94); backdrop-filter: blur(12px); }
+  .nav-logo { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 300; color: var(--gold); letter-spacing: 0.1em; text-decoration: none; }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* HERO */
+  .hero { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; position: relative; overflow: hidden; }
+  .hero-left { display: flex; flex-direction: column; justify-content: center; padding: 8rem 3rem 4rem 3rem; position: relative; z-index: 2; }
+  .hero-tag { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; }
+  .hero-tag::before { content: ''; display: block; width: 2.5rem; height: 1px; background: var(--gold); }
+  h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(3.5rem, 6vw, 6.5rem); font-weight: 300; line-height: 1.0; color: var(--cream); margin-bottom: 1rem; }
+  h1 em { font-style: italic; color: var(--gold); }
+  .hero-subtitle { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 2.5rem; }
+  .hero-description { max-width: 400px; color: var(--muted); font-size: 12.5px; line-height: 1.8; margin-bottom: 3rem; }
+  .hero-ctas { display: flex; gap: 1.5rem; align-items: center; }
+  .btn-primary { background: var(--gold); color: var(--bg); padding: 0.85rem 2rem; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; transition: background 0.2s, transform 0.2s; }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+  .btn-secondary { color: var(--muted); text-decoration: none; font-size: 11px; letter-spacing: 0.1em; border-bottom: 1px solid var(--border); padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
+  .btn-secondary:hover { color: var(--gold); border-color: var(--gold); }
+  .hero-right { position: relative; overflow: hidden; }
+  .hero-right::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #1a1508 0%, #0c0c0b 40%, #1a1205 100%); }
+  .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 60px 60px; opacity: 0.4; }
+  .hero-shape { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; height: 280px; border: 1px solid var(--gold); opacity: 0.15; animation: rotate 20s linear infinite; }
+  .hero-shape::after { content: ''; position: absolute; inset: 30px; border: 1px solid var(--gold); opacity: 0.6; animation: rotate 12s linear infinite reverse; }
+  .hero-initials { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Cormorant Garamond', serif; font-size: 10rem; font-weight: 300; color: transparent; -webkit-text-stroke: 1px rgba(201,168,76,0.15); letter-spacing: -0.05em; white-space: nowrap; }
+  .hero-stats { position: absolute; bottom: 3rem; right: 3rem; display: flex; flex-direction: column; gap: 1.5rem; text-align: right; }
+  .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 300; color: var(--gold); line-height: 1; }
+  .stat-label { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  @keyframes rotate { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  /* SECTIONS */
+  section { padding: 6rem 3rem; }
+  .section-label { font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-bottom: 3rem; display: flex; align-items: center; gap: 1.5rem; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  h2 { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 300; color: var(--cream); line-height: 1.1; }
+
+  /* ABOUT */
+  .about { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .about-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 5rem; align-items: start; max-width: 1100px; margin: 0 auto; }
+  .about-left h2 { margin-bottom: 1.5rem; }
+  .about-text { color: var(--muted); line-height: 1.9; font-size: 12.5px; }
+  .about-text p + p { margin-top: 1rem; }
+  .about-detail { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .about-detail-label { color: var(--muted); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .about-detail-value { color: var(--cream); }
+
+  /* PORTFOLIO */
+  .portfolio-section { max-width: 1200px; margin: 0 auto; }
+  .project-tabs { display: flex; gap: 0; margin-bottom: 3rem; border: 1px solid var(--border); width: fit-content; }
+  .project-tab { padding: 0.7rem 1.8rem; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); cursor: pointer; border: none; background: transparent; font-family: 'DM Mono', monospace; transition: all 0.2s; border-right: 1px solid var(--border); }
+  .project-tab:last-child { border-right: none; }
+  .project-tab.active { background: var(--gold); color: var(--bg); }
+  .project-tab:not(.active):hover { color: var(--gold); background: rgba(201,168,76,0.05); }
+
+  .project-panel { display: none; }
+  .project-panel.active { display: block; }
+
+  .project-header { margin-bottom: 2rem; }
+  .project-title { font-family: 'Cormorant Garamond', serif; font-size: 2rem; color: var(--cream); margin-bottom: 0.5rem; }
+  .project-meta { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+
+  /* MASONRY GALLERY */
+  .gallery-masonry {
+    columns: 3;
+    column-gap: 8px;
+  }
+  .gallery-item {
+    break-inside: avoid;
+    margin-bottom: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+    background: var(--surface);
+  }
+  .gallery-item img {
+    width: 100%;
+    display: block;
+    transition: transform 0.5s ease, filter 0.3s ease;
+    filter: brightness(0.92);
+  }
+  .gallery-item:hover img { transform: scale(1.04); filter: brightness(1); }
+  .gallery-item-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(12,12,11,0.7) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex;
+    align-items: flex-end;
+    padding: 1rem;
+  }
+  .gallery-item:hover .gallery-item-overlay { opacity: 1; }
+  .gallery-item-label { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); }
+
+  /* LIGHTBOX */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: rgba(8,8,7,0.97);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner { position: relative; max-width: 90vw; max-height: 90vh; }
+  .lightbox-img { max-width: 90vw; max-height: 85vh; object-fit: contain; display: block; }
+  .lightbox-close { position: absolute; top: -2.5rem; right: 0; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; transition: color 0.2s; }
+  .lightbox-close:hover { color: var(--gold); }
+  .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(201,168,76,0.15); border: 1px solid rgba(201,168,76,0.3); color: var(--gold); font-size: 1.2rem; padding: 0.8rem 1rem; cursor: pointer; transition: background 0.2s; }
+  .lightbox-nav:hover { background: rgba(201,168,76,0.3); }
+  .lightbox-prev { left: -4rem; }
+  .lightbox-next { right: -4rem; }
+  .lightbox-counter { position: absolute; bottom: -2rem; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: 0.15em; color: var(--muted); }
+
+  /* SKILLS */
+  .skills-section { max-width: 1100px; margin: 0 auto; }
+  .skills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); margin-top: 3rem; border: 1px solid var(--border); }
+  .skill-card { background: var(--bg); padding: 2rem; transition: background 0.2s; }
+  .skill-card:hover { background: var(--surface); }
+  .skill-category { font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 1rem; }
+  .skill-list { list-style: none; }
+  .skill-list li { color: var(--muted); font-size: 12px; padding: 0.3rem 0; border-bottom: 1px solid rgba(42,42,40,0.5); transition: color 0.2s; }
+  .skill-list li:hover { color: var(--cream); }
+  .skill-list li:last-child { border-bottom: none; }
+
+  /* EXPERIENCE */
+  .experience { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .exp-container { max-width: 1100px; margin: 0 auto; }
+  .exp-list { margin-top: 3rem; }
+  .exp-item { display: grid; grid-template-columns: 200px 1fr; gap: 3rem; padding: 2.5rem 0; border-bottom: 1px solid var(--border); position: relative; }
+  .exp-item::before { content: ''; position: absolute; left: 200px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .exp-meta { padding-top: 0.2rem; }
+  .exp-year { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--gold); line-height: 1; }
+  .exp-company { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 0.4rem; }
+  .exp-content { padding-left: 2rem; }
+  .exp-role { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; color: var(--cream); margin-bottom: 0.75rem; }
+  .exp-desc { color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .exp-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .tag { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(201,168,76,0.3); padding: 0.25rem 0.6rem; }
+
+  /* CONTACT */
+  .contact-section { background: var(--bg); text-align: center; padding: 8rem 3rem; }
+  .contact-inner { max-width: 600px; margin: 0 auto; }
+  .contact-section .section-label { justify-content: center; }
+  .contact-section .section-label::after { display: none; }
+  .contact-section h2 { margin-bottom: 1.5rem; }
+  .contact-section p { color: var(--muted); margin-bottom: 3rem; font-size: 12.5px; line-height: 1.8; }
+  .contact-links { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+  .contact-link { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--muted); padding: 1.5rem 2rem; border: 1px solid var(--border); min-width: 160px; transition: all 0.2s; }
+  .contact-link:hover { color: var(--gold); border-color: rgba(201,168,76,0.4); background: var(--surface); }
+  .contact-link-label { font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+  .contact-link-value { font-size: 11.5px; }
+
+  footer { padding: 2rem 3rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 10px; letter-spacing: 0.1em; }
+
+  .sub-tabs { display: flex; flex-wrap: wrap; gap: 0; margin: 1.5rem 0 2rem; border: 1px solid var(--border); width: fit-content; }
+  .sub-tab { padding: 0.55rem 1.4rem; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); cursor: pointer; border: none; background: transparent; font-family: 'DM Mono', monospace; transition: all 0.2s; border-right: 1px solid var(--border); }
+  .sub-tab:last-child { border-right: none; }
+  .sub-tab.active { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .sub-tab:not(.active):hover { color: var(--gold); }
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
+  .sub-desc { color: var(--muted); font-size: 12px; margin-bottom: 1.5rem; line-height: 1.7; }
+  .sub-desc strong { color: var(--cream); }
+  .fade-in { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .fade-in.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .hero-left { padding: 7rem 1.5rem 3rem; }
+    section { padding: 4rem 1.5rem; }
+    .about-grid, .exp-item { grid-template-columns: 1fr; gap: 2rem; }
+    .exp-item::before { display: none; }
+    .exp-content { padding-left: 0; }
+    .skills-grid { grid-template-columns: 1fr; }
+    .gallery-masonry { columns: 2; }
+    .lightbox-prev { left: -2.5rem; }
+    .lightbox-next { right: -2.5rem; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+  @media (max-width: 500px) {
+    .gallery-masonry { columns: 1; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a class="nav-logo" href="#">MM</a>
+  <ul class="nav-links">
+    <li><a href="#about">Perfil</a></li>
+    <li><a href="#portfolio">Proyectos</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experiencia</a></li>
+    <li><a href="#contact">Contacto</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-left">
+    <div class="hero-tag">Disponible para proyectos · Colombia</div>
+    <h1>Mauro<br><em>Martínez</em></h1>
+    <p class="hero-subtitle">3D Renderer &amp; Architectural Designer</p>
+    <p class="hero-description">Especialista en visualización arquitectónica, diseño de stands y eventos, e interiores. Más de una década transformando espacios en experiencias visuales memorables.</p>
+    <div class="hero-ctas">
+      <a href="#portfolio" class="btn-primary">Ver proyectos</a>
+      <a href="#contact" class="btn-secondary">Contactar</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-grid"></div>
+    <div class="hero-shape"></div>
+    <div class="hero-initials">MM</div>
+    <div class="hero-stats">
+      <div><div class="stat-num">10+</div><div class="stat-label">Años de<br>experiencia</div></div>
+      <div><div class="stat-num">6</div><div class="stat-label">Firmas &amp;<br>empresas</div></div>
+      <div><div class="stat-num">2</div><div class="stat-label">Proyectos<br>destacados</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="about-grid fade-in">
+    <div class="about-left">
+      <div class="section-label">Perfil</div>
+      <h2>Diseño que<br><em style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold)">comunica</em></h2>
+    </div>
+    <div class="about-right">
+      <div class="about-text">
+        <p>Soy un 3D Renderer y Diseñador con experiencia avanzada en visualización arquitectónica: modelado, iluminación, materiales y renders fotorrealistas. Me especializo en stands y eventos a gran escala, diseñando desde el concepto hasta los planos de ejecución.</p>
+        <p>Me muevo rápido, soy ordenado y enfocado en entregar propuestas que se ven bien y se pueden ejecutar.</p>
+      </div>
+      <br>
+      <div class="about-detail"><span class="about-detail-label">Ubicación</span><span class="about-detail-value">Colombia</span></div>
+      <div class="about-detail"><span class="about-detail-label">Especialidad</span><span class="about-detail-value">Renders · Stands · Eventos</span></div>
+      <div class="about-detail"><span class="about-detail-label">Formación</span><span class="about-detail-value">Arquitectura — U. de Panamá</span></div>
+      <div class="about-detail"><span class="about-detail-label">Email</span><span class="about-detail-value">mauro.andres072@gmail.com</span></div>
+      <div class="about-detail"><span class="about-detail-label">LinkedIn</span><span class="about-detail-value">mauro-martinez072</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="portfolio-section fade-in">
+    <div class="section-label">Portafolio</div>
+    <h2 style="margin-bottom:2rem;">Proyectos seleccionados</h2>
+
+    <div class="project-tabs">
+      <button class="project-tab active" onclick="switchProject('salon')">Salón de la Fama</button>
+      <button class="project-tab" onclick="switchProject('rq')">Diseño en Escena</button>
+    </div>
+
+    <!-- SALÓN DE LA FAMA -->
+    <div class="project-panel active" id="panel-salon">
+      <div class="project-header">
+        <div class="project-title">Salón de la Fama — Pandeportes</div>
+        <div class="project-meta">Evento a gran escala · Panamá · Stand &amp; Diseño de Espacios · RQ Marketing</div>
+      </div>
+      <div class="gallery-masonry" id="gallery-salon"></div>
+    </div>
+
+    <!-- DISEÑO EN ESCENA -->
+    <div class="project-panel" id="panel-rq">
+      <div class="project-header">
+        <div class="project-title">Diseño en Escena</div>
+        <div class="project-meta">Stands · Eventos Corporativos · Visualización 3D · Branding Espacial · RQ Marketing Panama</div>
+      </div>
+      <!-- Sub-project tabs -->
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="switchSub('igusol')">Igusol — Emerald</button>
+        <button class="sub-tab" onclick="switchSub('miprimerempleo')">Mi Primer Empleo</button>
+        <button class="sub-tab" onclick="switchSub('agaargee')">AG Aar Gee</button>
+        <button class="sub-tab" onclick="switchSub('otros')">Otros Proyectos</button>
+      </div>
+      <div class="sub-panel active" id="sub-igusol">
+        <div class="sub-desc">Stand para <strong>Igusol</strong> — soluciones nutricionales animales. Branding espacial, señalética y visualización 3D fotorrealista.</div>
+        <div class="gallery-masonry" id="gallery-igusol"></div>
+      </div>
+      <div class="sub-panel" id="sub-miprimerempleo">
+        <div class="sub-desc">Stand para <strong>Mi Primer Empleo</strong> — campaña del Gobierno de Panamá / MITRADEL. Diseño de espacio para evento público masivo.</div>
+        <div class="gallery-masonry" id="gallery-miprimerempleo"></div>
+      </div>
+      <div class="sub-panel" id="sub-agaargee">
+        <div class="sub-desc"><strong>AG Aar Gee</strong> — renders con materiales de vidrio y reflexión avanzada en D5 Render. Exploración de luz y transparencia.</div>
+        <div class="gallery-masonry" id="gallery-agaargee"></div>
+      </div>
+      <div class="sub-panel" id="sub-otros">
+        <div class="sub-desc">Proyectos adicionales de stands, espacios expositivos y visualización 3D para eventos corporativos.</div>
+        <div class="gallery-masonry" id="gallery-otros"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="skills-section fade-in">
+    <div class="section-label">Herramientas &amp; Habilidades</div>
+    <h2>Stack técnico</h2>
+    <div class="skills-grid">
+      <div class="skill-card"><div class="skill-category">Modelado 3D</div><ul class="skill-list"><li>SketchUp</li><li>Revit</li><li>AutoCAD</li><li>pCon.planner</li></ul></div>
+      <div class="skill-card"><div class="skill-category">Render &amp; Visualización</div><ul class="skill-list"><li>Lumion</li><li>D5 Render</li><li>V-Ray</li><li>Unreal Engine 5</li></ul></div>
+      <div class="skill-card"><div class="skill-category">Diseño Gráfico</div><ul class="skill-list"><li>Adobe Photoshop</li><li>Adobe Illustrator</li></ul></div>
+      <div class="skill-card"><div class="skill-category">Especialidades</div><ul class="skill-list"><li>Visualización Arquitectónica</li><li>Diseño de Interiores</li><li>Stands &amp; Eventos</li><li>Planos Técnicos</li></ul></div>
+      <div class="skill-card"><div class="skill-category">Diseño Técnico</div><ul class="skill-list"><li>Diseño de Mobiliario</li><li>Supervisión de Obra</li><li>Planos de Fabricación</li></ul></div>
+      <div class="skill-card"><div class="skill-category">Gestión</div><ul class="skill-list"><li>Coordinación con proveedores</li><li>Presentaciones ejecutivas</li><li>Cliente-facing design</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section class="experience" id="experience">
+  <div class="exp-container fade-in">
+    <div class="section-label">Trayectoria</div>
+    <h2>Experiencia profesional</h2>
+    <div class="exp-list">
+      <div class="exp-item">
+        <div class="exp-meta"><div class="exp-year">2024–2025</div><div class="exp-company">RQ Marketing Panama</div></div>
+        <div class="exp-content">
+          <div class="exp-role">3D Renderer / Diseñador — Stands &amp; Eventos</div>
+          <p class="exp-desc">Diseño integral de stands y espacios para eventos desde cero: concepto, layout, circulación, mobiliario. Renders fotorrealistas para ventas y aprobación con cliente. Planos para fabricación y montaje. Diseño gráfico para piezas de evento y marca.</p>
+          <div class="exp-tags"><span class="tag">D5 Render</span><span class="tag">Stands</span><span class="tag">Eventos</span><span class="tag">Planos</span></div>
+        </div>
+      </div>
+      <div class="exp-item">
+        <div class="exp-meta"><div class="exp-year">Anterior</div><div class="exp-company">Decoin PTY</div></div>
+        <div class="exp-content">
+          <div class="exp-role">Diseñador / Renderista / Planimetría</div>
+          <p class="exp-desc">Diseño especializado de mobiliario a medida. Desarrollo de planos técnicos para fabricación. Renderizado y fotorrealismo para presentación de propuestas.</p>
+          <div class="exp-tags"><span class="tag">Mobiliario</span><span class="tag">Planos Técnicos</span><span class="tag">Renders</span></div>
+        </div>
+      </div>
+      <div class="exp-item">
+        <div class="exp-meta"><div class="exp-year">Anterior</div><div class="exp-company">Imara Arquitectos</div></div>
+        <div class="exp-content">
+          <div class="exp-role">Desarrollador de Planos</div>
+          <p class="exp-desc">Desarrollo de planos de acabados y detalles de construcción. Orden y actualización de documentación técnica para obra.</p>
+          <div class="exp-tags"><span class="tag">AutoCAD</span><span class="tag">Acabados</span><span class="tag">Arquitectura</span></div>
+        </div>
+      </div>
+      <div class="exp-item">
+        <div class="exp-meta"><div class="exp-year">Anterior</div><div class="exp-company">Grow Custom · Coronado · Itesa</div></div>
+        <div class="exp-content">
+          <div class="exp-role">Diseñador de Interiores · Supervisor · Dibujante</div>
+          <p class="exp-desc">Diseño de interiores y renders para propuestas. Supervisión de acabados en obra. Desarrollo de planos eléctricos y de detalle.</p>
+          <div class="exp-tags"><span class="tag">Interiores</span><span class="tag">Supervisión</span><span class="tag">Planos</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <div class="contact-inner fade-in">
+    <div class="section-label">Contacto</div>
+    <h2>Trabajemos<br><em style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--gold)">juntos</em></h2>
+    <p>¿Tienes un proyecto de stands, eventos, interiores o visualización arquitectónica? Disponible para colaboraciones freelance y proyectos de largo plazo desde Colombia.</p>
+    <div class="contact-links">
+      <a href="mailto:mauro.andres072@gmail.com" class="contact-link">
+        <span class="contact-link-label">Email</span>
+        <span class="contact-link-value">mauro.andres072@gmail.com</span>
+      </a>
+      <a href="https://wa.me/50762055128" target="_blank" class="contact-link">
+        <span class="contact-link-label">WhatsApp</span>
+        <span class="contact-link-value">+507 6205 5128</span>
+      </a>
+      <a href="tel:+573157006357" class="contact-link">
+        <span class="contact-link-label">Teléfono Colombia</span>
+        <span class="contact-link-value">+57 315 700 6357</span>
+      </a>
+      <a href="https://www.linkedin.com/in/mauro-martinez072" target="_blank" class="contact-link">
+        <span class="contact-link-label">LinkedIn</span>
+        <span class="contact-link-value">mauro-martinez072</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>© 2025 Mauro Martínez — 3D Renderer &amp; Designer</span>
+  <span>Colombia · Disponible para proyectos</span>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-inner">
+    <button class="lightbox-close" onclick="closeLightboxBtn()">[ cerrar ]</button>
+    <button class="lightbox-nav lightbox-prev" onclick="lightboxNav(-1)">&#8592;</button>
+    <img class="lightbox-img" id="lightbox-img" src="" alt="">
+    <button class="lightbox-nav lightbox-next" onclick="lightboxNav(1)">&#8594;</button>
+    <div class="lightbox-counter" id="lightbox-counter"></div>
+  </div>
+</div>
+
+<script>
+// Google Drive direct image URL
+function gdThumb(id, size) {
+  return `https://lh3.googleusercontent.com/d/${id}`;
+}
+
+// ── SALÓN DE LA FAMA ──────────────────────────────────────────
+const salonIds = [
+  { id: '1635YJVP_p1o6GzQBw6CEtSHOZ2ChOhsv', label: 'Salón de la Fama — Vista general' },
+  { id: '1f4xIvC8v2hOZYJuGdB5H9AjKuM0THFDu', label: 'Salón de la Fama — Panorámica' },
+  { id: '1Zzw3_EwrD-mTQkOfk_YdDwP_3o8q15Oh', label: 'Salón de la Fama — Espacio central' },
+  { id: '1T05y8txqismWe7sPlnuYwL6QJnKaHUXC', label: 'Salón de la Fama — Zona exhibición' },
+  { id: '1_8-ondiRHHxYNrbpUYA9VOrcQ2um5ssB', label: 'Salón de la Fama — Módulos' },
+  { id: '1lYAHzomQ_ovtMA4Q9evmCT9RcBGtWJz2', label: 'Salón de la Fama — Detalle' },
+  { id: '1YB1w_tEUH7dh8tbsGAq52FWZ0JrABGYh', label: 'Salón de la Fama — Render' },
+  { id: '1Pac-y5yPVWKiRjO3HZC_uMIxKN1D9Ouu', label: 'Salón de la Fama — Vista lateral' },
+  { id: '1p5YTy-yj8GMXNVmZJ-iO35ORqMPWb-0t', label: 'Salón de la Fama — Interior' },
+  { id: '1th3PZDzuCWfzf2vpNJgW3JYgfOlg-qjF', label: 'Salón de la Fama — Estructura' },
+  { id: '1RmDBpoEcqCbfXPJ5m2364LhKw-HM205s', label: 'Salón de la Fama — Ambientación' },
+  { id: '1sS3c8Q0EUMdiHpkrpKBO5JOw3AEdqPwZ', label: 'Salón de la Fama — Composición' },
+  { id: '1bgupKV5UZfVra9zRyCzMYOhNwz_1nT_L', label: 'Salón de la Fama — Frente' },
+  { id: '155LYbMrhLnzq7VnbKYfHx5281mmzVxMw', label: 'Salón de la Fama — Ángulo lateral' },
+  { id: '1NF1tLvWCORsZAV-VWhBL-h_3W6GLbcth', label: 'Salón de la Fama — Detalle 2' },
+  { id: '13ZEepa4kHATCuYA8PxpWf-NxNb_4-2xw', label: 'Salón de la Fama — Detalle 3' },
+  { id: '1m8oJAM6qZWpwWC1sr1V61TK1cfXp5JFw', label: 'Salón de la Fama — Vista aérea' },
+  { id: '1SntOJAW47yBys30smIfDyzI775ljgE38', label: 'Salón de la Fama — Zona final' },
+  { id: '1GeY6omu23tjbAkcxyAiLQLTp1JrABV8h', label: 'Salón de la Fama — Cierre' },
+  { id: '18xGhm7mm9kswHpwXtXRLnyuzKmWNFUBf', label: 'Salón de la Fama — Ambientación 2' },
+  { id: '1LL-ZQsdrK0QGCva7aFSeX1707ELSEvr5', label: 'Salón de la Fama — Completo' },
+  { id: '1ZzHv5kEbR4ivmLqC4D3tRvS0j0cJKmtX', label: 'Salón de la Fama — Stand lateral' },
+  { id: '1ba783TkX22ShcS1DpYjMs5KwkGOK5lGk', label: 'Salón de la Fama — Módulo' },
+  { id: '1cBCB5VA7Lz1iqggdAGspqVBEIKbC6tQU', label: 'Salón de la Fama — Detalle 4' },
+  { id: '16tHP9_UG8H9jiXY-UdBcg7x1LLg_obvV', label: 'Salón de la Fama — Panel' },
+  { id: '1lz659zPKDjKN-RGO40mna1FhFz0v1MFA', label: 'Salón de la Fama — Acceso' },
+  { id: '1_PB-BYx-a8lhLhPYGFLXVd-4gfVavJi5', label: 'Salón de la Fama — Detalle 5' },
+  { id: '19zPA5OURFHrE0wY-4tSwZ_CIbwi4o4ew', label: 'Salón de la Fama — Detalle 6' },
+  { id: '17H2YMsxyP1DGBW-PfjfOwUGjMLu5vrHA', label: 'Salón de la Fama — Detalle 7' },
+  { id: '17oci_iisRSIMfFafrrWVK2PSzfqyNl2C', label: 'Salón de la Fama — Detalle 8' },
+  { id: '1Ou6jDlryKL-sWQvM1Z-7nPWkkKrpBBaI', label: 'Salón de la Fama — Plano' },
+  { id: '1lKjCEhGEv3VUdIjQzhfkqFRO2ZLNsJRV', label: 'Salón de la Fama — Ángulo 2' },
+  { id: '17gFhmJoYBA-uXxg2vrkowVM75piQhUkx', label: 'Salón de la Fama — Detalle 9' },
+  { id: '1pm_HwKWM2fNAstamZVJAEGZ7rEJ34LiF', label: 'Salón de la Fama — Detalle 10' },
+  { id: '1wAdOLfH4FxNVlAZFcXCCeVUBh-0O3d17', label: 'Salón de la Fama — Detalle 11' },
+  { id: '1kRrKtU_-0A8qI2FXnF2JNUPw8MnJE0f8', label: 'Salón de la Fama — Detalle 12' },
+  { id: '16wUINMiPn_24PLidpFOr3gA_9TgVnnZW', label: 'Salón de la Fama — Detalle 13' },
+  { id: '15ksW2CkSARFvzXFNpW-x3fzJPzbJXwRN', label: 'Salón de la Fama — Detalle 14' },
+  { id: '1yNnGg-MWmXciw5rR8o5IkBCZ92OxyOHD', label: 'Salón de la Fama — Detalle 15' },
+  { id: '1HJqooalG3_ELbndkY6sDZJqjmAtMo5VS', label: 'Salón de la Fama — Vista general 2' },
+  { id: '1T05y8txqismWe7sPlnuYwL6QJnKaHUXC', label: 'Salón de la Fama — Vista 3' },
+  { id: '1sIgtkI4ho1hJm-T4wByPT2uVCUFf0zbR', label: 'Salón de la Fama — Detalle 16' },
+  { id: '1UROdzOZaA64rAFGjhxRoqm1ulJPuLq9e', label: 'Salón de la Fama — Detalle 17' },
+  { id: '1exUaoJSXkg0b6GYip8q0z-U2jaaIETMo', label: 'Salón de la Fama — Detalle 18' },
+  { id: '1EeQjLNVRGjhx_dPjtPv6mifA97ezhEF7', label: 'Salón de la Fama — Detalle 19' },
+];
+
+// ── IGUSOL / EMERALD (IMG_0771–0791, modified 2025-07-03) ──────
+const igusolIds = [
+  { id: '1g1lBegYVNIQo_-W8LEPYZTv9m5w-YNHP', label: 'Igusol — Stand vista general' },
+  { id: '1b_v7Lf2q0lUB9l3HSIKJjykg_jF-ek0L', label: 'Igusol — Stand principal' },
+  { id: '1tcHkCKiUto9vl6jXmFH5hQiJkew0iI6e', label: 'Igusol — Interior' },
+  { id: '13bZKFAVHJDkMMvOen2A1oBLH-_n_FKGl', label: 'Igusol — Ángulo lateral' },
+  { id: '1_rJfjSWPPYjMWzh_zWaa5EB8QVuqMI9T', label: 'Igusol — Vista frontal' },
+  { id: '1MPXrZYuABpW2cJEUK4YskwPNFzGR1IJU', label: 'Igusol — Composición' },
+  { id: '11ePjl9t2A92nO20SZjokhSCx7GCifAy_', label: 'Igusol — Emerald / ViguSafe' },
+  { id: '1E4bqOU-Y9OyIcIPMeb_pjwk30Thck2Bi', label: 'Igusol — Stand lateral' },
+  { id: '18TA9YoPK7X0P1noggiZb5QcNQcsqG84P', label: 'Igusol — Vista completa' },
+  { id: '1IJZC-vZ8KecpppxSnRD9LVg342sBuyW-', label: 'Igusol — Detalle producto' },
+  { id: '1Ao1Bv_1auvgJqT9xAvOkHaEheZffXx9f', label: 'Igusol — Perspectiva' },
+  { id: '1_q6exVPr-cmkpAhxoOdpaXpnmwXVgztH', label: 'Igusol — Vista 3D' },
+  { id: '1XQLyGuTaeliQhKde4Fgb52WJdHP2whVU', label: 'Igusol — Render final' },
+  { id: '1tXtEiIfwdcKtpY7-eAPKh3Pf1qb1QW5G', label: 'Igusol — Branding espacial' },
+  { id: '1aZFWHexcTbo0cDyLhHjgFTv8lgXAhSb4', label: 'Igusol — Vista lateral' },
+  { id: '1Kv8gbAGLX-aDm9bVJD6nc_FJ9aea6CFC', label: 'Igusol — Stand expositor' },
+  { id: '1F9fxU_jEGvIXIn8blOXPAi-ZahFBwDF9', label: 'Igusol — Interior 2' },
+  { id: '1m2RdYXMFEahCOD_C8rasoPdY7EVgZhHG', label: 'Igusol — Detalle señalética' },
+  { id: '1WwtM0sCtfDSAuLQvcIhyPKc8nrKbYaUH', label: 'Igusol — Vista 2' },
+  { id: '1aQ6sqX9x-LptMmRjkJFSssds7MeoamIP', label: 'Igusol — Vista amplia' },
+  { id: '1D4e1bjCIfU-tWQv5HaGRe_tnybXqGCQU', label: 'Igusol — Módulo 2' },
+  { id: '1h9rzrK_FvPS13Q9rG_Z6kkyUmrf8D_Qo', label: 'Igusol — Detalle 2' },
+  { id: '1-Ci4sUB_-avDPmzN9wkG1BZ5MJ0GvHL4', label: 'Igusol — Módulo 3' },
+  { id: '1gPmOrpY4YiTSHDUn_Axevxn1Jxt2ObK7', label: 'Igusol — Iluminación' },
+  { id: '1A01zd6zQkHOKnWIH_20VRFAeqyEzhHDR', label: 'Igusol — Vista 3' },
+  { id: '16egtMZ7-2-N1bYnaUk2Ji3bPsXCU3a4w', label: 'Igusol — Vista 4' },
+  { id: '1vOfgBlTn7n3QKYnDEjsZHS1y253uIEbY', label: 'Igusol — Detalle 3' },
+  { id: '1u7nWn4gbh-CS4GCLAmFHsSo0QJ6y9WCs', label: 'Igusol — Detalle 4' },
+  { id: '1Gnf05VzMTQ7XtAH0CHmvrAeB5lb24aos', label: 'Igusol — Detalle 5' },
+  { id: '1e9Hr7pLuRPrnEd7ITsre3XxsfRWWrYV0', label: 'Igusol — Detalle 6' },
+  { id: '19fe_oVE_AM-xHKDvXyqlbDAe9BJKZUOS', label: 'Igusol — Detalle 7' },
+  { id: '1H4dmVnEEi2GPX9tzRuOOSNqyGYJRyJU5', label: 'Igusol — Detalle 8' },
+  { id: '1zsAxH9zPejBJdnA3hS3oBJ4i90m2prnU', label: 'Igusol — Detalle 9' },
+  { id: '1_3xTwjR2nbxnB-gOuPmHN15nvo3eoKJL', label: 'Igusol — Detalle 10' },
+];
+
+// ── MI PRIMER EMPLEO (IMG_0746, contenido confirma gobierno Panama) ──
+const miPrimerEmpleoIds = [
+  { id: '1CvIiKUjdSbltRRJUdmYBj45-aF7Gi3Bw', label: 'Mi Primer Empleo — Stand principal' },
+  { id: '1atmgIPZzmwFwJUtNXosVXz6U_fazlJls', label: 'Mi Primer Empleo — Vista general' },
+  { id: '1oD2qltN4mlFSDTANEkGhNjU0dMYrg3Rq', label: 'Mi Primer Empleo — Composición' },
+  { id: '1qPHQ1fH97ccCEAOsYWMIzqHLJ1eH3-lq', label: 'Mi Primer Empleo — Ángulo lateral' },
+  { id: '1BFdj0_daTT3xsnJd_a1OkyWx_y7nvpt5', label: 'Mi Primer Empleo — Interior' },
+  { id: '1syqoScMunwNe8VsP3vqR2vs8BjLhku9z', label: 'Mi Primer Empleo — Vista 2' },
+  { id: '1a1kx8v1QGwWKyTzFv0KfXSVt4qfi2JHM', label: 'Mi Primer Empleo — Detalle' },
+  { id: '14o5LSsMhQ86H0XVLo8DbG3ePIyIHCAUY', label: 'Mi Primer Empleo — Vista 3' },
+  { id: '1a1kx8v1QGwWKyTzFv0KfXSVt4qfi2JHM', label: 'Mi Primer Empleo — Módulo' },
+  { id: '1u0q26kph3J1nO72VXZl_j2lxv6GeTwMs', label: 'Mi Primer Empleo — Vista final' },
+];
+
+// ── AG AAR GEE — renders D5 con vidrio (IMG_0764–0770) ──────────
+const agAarGeeIds = [
+  { id: '1JyzGGhAG5Yf-wvojG8zHbLtAoU2yx5sZ', label: 'AG Aar Gee — Render vidrio 1' },
+  { id: '17AAZV7yHr8-LSQF1vkBNUuwtcYxUuvJB', label: 'AG Aar Gee — Reflexión curva' },
+  { id: '18_h5Lpy5jvmkcj10VIT8z7r9ndPmcCGc', label: 'AG Aar Gee — Vidrio plano' },
+  { id: '1AmIi2SAChmRxeCDOKQUtez8zNeeyEyBa', label: 'AG Aar Gee — Detalle material' },
+  { id: '1eHpQdjZp7OiuV_w6Wr5E_Or5vrrCBKAx', label: 'AG Aar Gee — Vista 2' },
+  { id: '1uz12mubJpbdjlptzGa3DHV9Nkyfyr8uz', label: 'AG Aar Gee — Vista 3' },
+  { id: '1VYinJeH5AkmDUVlwiivVW0E6Ng4GrszK', label: 'AG Aar Gee — Transparencia' },
+];
+
+// ── OTROS PROYECTOS (IMG_0741–0763, junio 2025) ─────────────────
+const otrosIds = [
+  { id: '1g1lBegYVNIQo_-W8LEPYZTv9m5w-YNHP', label: 'Stand — Vista general' },
+  { id: '1b_v7Lf2q0lUB9l3HSIKJjykg_jF-ek0L', label: 'Stand — Principal' },
+  { id: '1tcHkCKiUto9vl6jXmFH5hQiJkew0iI6e', label: 'Stand — Interior' },
+  { id: '13bZKFAVHJDkMMvOen2A1oBLH-_n_FKGl', label: 'Stand — Lateral' },
+  { id: '1_rJfjSWPPYjMWzh_zWaa5EB8QVuqMI9T', label: 'Stand — Frontal' },
+  { id: '1MPXrZYuABpW2cJEUK4YskwPNFzGR1IJU', label: 'Stand — Composición' },
+  { id: '11ePjl9t2A92nO20SZjokhSCx7GCifAy_', label: 'Stand — Módulo 1' },
+  { id: '1E4bqOU-Y9OyIcIPMeb_pjwk30Thck2Bi', label: 'Stand — Módulo 2' },
+  { id: '18TA9YoPK7X0P1noggiZb5QcNQcsqG84P', label: 'Stand — Vista completa' },
+  { id: '1IJZC-vZ8KecpppxSnRD9LVg342sBuyW-', label: 'Stand — Detalle' },
+  { id: '1Ao1Bv_1auvgJqT9xAvOkHaEheZffXx9f', label: 'Stand — Perspectiva' },
+  { id: '1_q6exVPr-cmkpAhxoOdpaXpnmwXVgztH', label: 'Stand — 3D' },
+  { id: '1XQLyGuTaeliQhKde4Fgb52WJdHP2whVU', label: 'Stand — Render final' },
+  { id: '1oD2qltN4mlFSDTANEkGhNjU0dMYrg3Rq', label: 'Stand — Vista 2' },
+  { id: '1syqoScMunwNe8VsP3vqR2vs8BjLhku9z', label: 'Stand — Vista 3' },
+  { id: '1BFdj0_daTT3xsnJd_a1OkyWx_y7nvpt5', label: 'Stand — Vista 4' },
+  { id: '1qPHQ1fH97ccCEAOsYWMIzqHLJ1eH3-lq', label: 'Stand — Ángulo 2' },
+  { id: '14o5LSsMhQ86H0XVLo8DbG3ePIyIHCAUY', label: 'Stand — Vista 5' },
+  { id: '1a1kx8v1QGwWKyTzFv0KfXSVt4qfi2JHM', label: 'Stand — Detalle 2' },
+  { id: '1u0q26kph3J1nO72VXZl_j2lxv6GeTwMs', label: 'Stand — Vista final' },
+];
+
+let currentGallery = [];
+let currentIndex = 0;
+
+function buildGallery(containerId, items) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'gallery-item';
+    const img = document.createElement('img');
+    img.src = gdThumb(item.id);
+    img.alt = item.label;
+    img.loading = 'lazy';
+    img.onerror = function() {
+      this.src = `https://drive.google.com/thumbnail?id=${item.id}&sz=w800`;
+    };
+    const overlay = document.createElement('div');
+    overlay.className = 'gallery-item-overlay';
+    overlay.innerHTML = `<span class="gallery-item-label">${item.label}</span>`;
+    div.appendChild(img);
+    div.appendChild(overlay);
+    div.addEventListener('click', () => openLightbox(items, i));
+    container.appendChild(div);
+  });
+}
+
+function switchProject(project) {
+  document.querySelectorAll('.project-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.project-panel').forEach(p => p.classList.remove('active'));
+  if (project === 'salon') {
+    document.querySelectorAll('.project-tab')[0].classList.add('active');
+    document.getElementById('panel-salon').classList.add('active');
+  } else {
+    document.querySelectorAll('.project-tab')[1].classList.add('active');
+    document.getElementById('panel-rq').classList.add('active');
+  }
+}
+
+function switchSub(sub) {
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+  const idx = { igusol: 0, miprimerempleo: 1, agaargee: 2, otros: 3 }[sub];
+  document.querySelectorAll('.sub-tab')[idx].classList.add('active');
+  document.getElementById(`sub-${sub}`).classList.add('active');
+}
+
+function openLightbox(gallery, index) {
+  currentGallery = gallery;
+  currentIndex = index;
+  updateLightbox();
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function updateLightbox() {
+  const item = currentGallery[currentIndex];
+  document.getElementById('lightbox-img').src = gdThumb(item.id);
+  document.getElementById('lightbox-counter').textContent = `${currentIndex + 1} / ${currentGallery.length}`;
+}
+
+function lightboxNav(dir) {
+  currentIndex = (currentIndex + dir + currentGallery.length) % currentGallery.length;
+  updateLightbox();
+}
+
+function closeLightbox(e) {
+  if (e.target === document.getElementById('lightbox')) {
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
+function closeLightboxBtn() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key === 'ArrowRight') lightboxNav(1);
+  if (e.key === 'ArrowLeft') lightboxNav(-1);
+  if (e.key === 'Escape') { document.getElementById('lightbox').classList.remove('open'); document.body.style.overflow = ''; }
+});
+
+// Init galleries
+buildGallery('gallery-salon', salonIds);
+buildGallery('gallery-igusol', igusolIds);
+buildGallery('gallery-miprimerempleo', miPrimerEmpleoIds);
+buildGallery('gallery-agaargee', agAarGeeIds);
+buildGallery('gallery-otros', otrosIds);
+
+// Navbar scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// Fade-in
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
